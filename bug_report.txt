@@ -1,0 +1,92 @@
+Bug #: 1
+Type: Crash
+Line(s): 67-69
+Original: csv_file = open(csv_filename, newline="")
+          csv_reader = csv.DictReader(csv_file)
+          csv_file.close()
+Fixed: with open(csv_filename, newline="") as csv_file:
+           csv_reader = csv.DictReader(csv_file)
+           for row in csv_reader:
+               ...
+Symptom: The program attempted to read the CSV after the file had already been closed.
+Explanation: csv.DictReader reads rows as it iterates, so the file must remain open during the loop. Using with open keeps the file open while records are being read and closes it safely afterward.
+
+Bug #: 2
+Type: Logic
+Line(s): 71
+Original: for row in csv_reader:
+Fixed: student_records.clear()
+       for row in csv_reader:
+Symptom: Loading students.csv more than once caused duplicate records, creating 20 records after a second load instead of 10.
+Explanation: Clearing the existing list before reading the file again ensures each load replaces the previous data instead of appending duplicates.
+
+Bug #: 3
+Type: Logic
+Line(s): 88-89
+Original: print()
+          print(f"Success! {len(student_records)} student record(s) loaded from '{csv_filename}'.")
+Fixed: csv_loaded = True
+       print()
+       print(f"Success! {len(student_records)} student record(s) loaded from '{csv_filename}'.")
+Symptom: The CSV loaded successfully, but Options 2 and 3 still reported that no data was loaded.
+Explanation: Setting csv_loaded to True confirms that records are available for listing and searching.
+
+Bug #: 4
+Type: Logic
+Line(s): 108-116
+Original: for current_student in student_records:
+              print(...)
+Fixed: for current_student in student_records:
+           print(...)
+           row_number = row_number + 1
+Symptom: Every listed record displayed the same row number instead of sequential numbers 1-10.
+Explanation: Incrementing row_number inside the loop updates the display number for each student record.
+
+Bug #: 5
+Type: Subtle
+Line(s): 131
+Original: search_id = input("Enter the Student ID to search for: ").strip()
+Fixed: search_id = input("Enter the Student ID to search for: ").strip().upper()
+Symptom: Searching for a valid ID in lowercase, such as s1005, failed even though the student existed.
+Explanation: Normalizing the search input to uppercase makes the search case-insensitive and whitespace-tolerant.
+
+Bug #: 6
+Type: Subtle
+Line(s): 133
+Original: search_index = 0
+Fixed: search_index = 0
+       found_student = None
+Symptom: After finding one student, a later failed search could still display the previous student.
+Explanation: Resetting found_student before every search ensures each search starts cleanly and reports only the current result.
+
+Bug #: 7
+Type: Crash
+Line(s): 135
+Original: while search_index <= len(student_records):
+Fixed: while search_index < len(student_records):
+Symptom: Searching for a missing student caused an IndexError because the loop tried to access a list position equal to len(student_records).
+Explanation: Valid list indexes stop at len(student_records) - 1, so the loop condition must use < instead of <=.
+
+Bug #: 8
+Type: Logic
+Line(s): 138
+Original: search_index = len(student_records)  - 1      # Force loop to end
+Fixed: break
+Symptom: When a match was found, the loop did not end correctly and could continue incorrectly or fail when searching the last record.
+Explanation: break immediately exits the loop after a match is found, which is clearer and safer than manipulating the loop counter.
+
+Bug #: 9
+Type: Logic
+Line(s): 149
+Original: print(f"  Student ID    : {found_student['Student_ID']}")
+Fixed: print(f"  Student ID    : {found_student['StudentID']}")
+Symptom: After finding a student, the program crashed with a KeyError because Student_ID was not a valid dictionary key.
+Explanation: The CSV field and dictionary key are named StudentID, so the corrected key retrieves the student ID properly.
+
+Bug #: 10
+Type: Logic
+Line(s): 159
+Original: elif menu_choice == 4:
+Fixed: elif menu_choice == "4":
+Symptom: Choosing option 4 did not exit because input() returns a string, not an integer.
+Explanation: Comparing menu_choice to the string "4" allows the exit option to work correctly.
